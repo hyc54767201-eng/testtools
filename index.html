@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MQTT & RocketMQ 连通性测试工具</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #1a1a1a;
+      color: #e0e0e0;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .sidebar {
+      width: 60px;
+      background: #252525;
+      border-right: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 0;
+      gap: 15px;
+    }
+
+    .sidebar-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: all 0.3s;
+    }
+
+    .sidebar-item:hover {
+      background: #333;
+    }
+
+    .sidebar-item.active {
+      background: #2a2a2a;
+      border-left-color: #4CAF50;
+    }
+
+    .sidebar-icon {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .sidebar-label {
+      font-size: 9px;
+      color: #999;
+    }
+
+    .sidebar-item.active .sidebar-label {
+      color: #4CAF50;
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .content-area {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .left-panel {
+      width: 380px;
+      background: #202020;
+      border-right: 1px solid #333;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .right-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #1a1a1a;
+    }
+
+    .section {
+      background: #252525;
+      border-radius: 6px;
+      padding: 12px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #4CAF50;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #333;
+    }
+
+    .form-group {
+      margin-bottom: 8px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 10px;
+      color: #888;
+      margin-bottom: 3px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 6px 8px;
+      background: #2a2a2a;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 11px;
+      transition: all 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #4CAF50;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-primary {
+      background: #4CAF50;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #45a049;
+    }
+
+    .btn-primary:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      background: #f44336;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #da190b;
+    }
+
+    .btn-danger:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    .topic-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .topic-tab {
+      padding: 5px 10px;
+      background: #333;
+      border-radius: 4px;
+      font-size: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .topic-tab:hover {
+      background: #444;
+    }
+
+    .topic-tab.active {
+      background: #4CAF50;
+      color: white;
+    }
+
+    .topic-tab .close-btn {
+      font-size: 12px;
+      opacity: 0.7;
+    }
+
+    .topic-tab .close-btn:hover {
+      opacity: 1;
+    }
+
+    .message-tabs {
+      display: flex;
+      background: #252525;
+      border-bottom: 1px solid #333;
+    }
+
+    .message-tab {
+      padding: 10px 20px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.3s;
+    }
+
+    .message-tab:hover {
+      background: #333;
+    }
+
+    .message-tab.active {
+      border-bottom-color: #4CAF50;
+      color: #4CAF50;
+      background: #2a2a2a;
+    }
+
+    .message-list {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 12px;
+    }
+
+    .message-item {
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 4px;
+      background: #2a2a2a;
+      border-left: 3px solid #4CAF50;
+    }
+
+    .message-item.sent {
+      border-left-color: #2196f3;
+    }
+
+    .message-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 10px;
+      color: #999;
+    }
+
+    .message-content {
+      color: #e0e0e0;
+      line-height: 1.4;
+      word-break: break-all;
+    }
+
+    .message-footer {
+      margin-top: 5px;
+      font-size: 10px;
+      color: #666;
+    }
+
+    .input-area {
+      border-top: 1px solid #333;
+      padding: 15px;
+      background: #202020;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .input-row select {
+      padding: 8px 10px;
+      background: #2a2a2a;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 12px;
+    }
+
+    .message-textarea {
+      width: 100%;
+      height: 80px;
+      padding: 10px;
+      background: #2a2a2a;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 12px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      resize: none;
+      margin-bottom: 10px;
+    }
+
+    .message-textarea:focus {
+      outline: none;
+      border-color: #4CAF50;
+    }
+
+    .btn-send {
+      background: #4CAF50;
+      color: white;
+      padding: 10px 30px;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-send:hover {
+      background: #45a049;
+    }
+
+    .btn-send:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    .status-bar {
+      height: 26px;
+      background: #252525;
+      border-top: 1px solid #333;
+      display: flex;
+      align-items: center;
+      padding: 0 15px;
+      font-size: 10px;
+      color: #888;
+    }
+
+    .status-item {
+      margin-right: 20px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #555;
+    }
+
+    .status-dot.connected {
+      background: #4CAF50;
+      box-shadow: 0 0 4px #4CAF50;
+    }
+
+    .status-dot.disconnected {
+      background: #f44336;
+    }
+
+    .log-panel {
+      height: 140px;
+      background: #202020;
+      border-top: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .log-header {
+      padding: 5px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #333;
+      flex-shrink: 0;
+    }
+
+    .log-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #4CAF50;
+    }
+
+    .btn-log {
+      padding: 3px 8px;
+      background: #333;
+      color: #e0e0e0;
+      border: none;
+      border-radius: 3px;
+      font-size: 10px;
+      cursor: pointer;
+      margin-left: 6px;
+    }
+
+    .log-content {
+      flex: 1;
+      padding: 5px 15px;
+      overflow-y: auto;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+
+    .log-item {
+      margin-bottom: 1px;
+      padding: 1px 3px;
+      border-radius: 2px;
+    }
+
+    .log-item.INFO { color: #4CAF50; }
+    .log-item.DEBUG { color: #888; }
+    .log-item.WARN { color: #ff9800; }
+    .log-item.ERROR { color: #f44336; background: rgba(244,67,54,0.1); }
+    .log-item.RECV { color: #2196f3; }
+    .log-item.SUCCESS { color: #4CAF50; }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px;
+      color: #666;
+      font-size: 12px;
+    }
+
+    .qos-select {
+      width: 80px;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <div class="sidebar-item active" id="tab-mqtt" onclick="switchTab('mqtt')">
+      <div class="sidebar-icon">📡</div>
+      <div class="sidebar-label">MQTT</div>
+    </div>
+    <div class="sidebar-item" id="tab-rocketmq" onclick="switchTab('rocketmq')">
+      <div class="sidebar-icon">🚀</div>
+      <div class="sidebar-label">RocketMQ</div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="content-area">
+      <!-- 左侧配置面板 -->
+      <div class="left-panel">
+        <!-- MQTT 连接配置 -->
+        <div id="mqtt-config">
+          <div class="section">
+            <div class="section-title">📡 MQTT 连接</div>
+            <div class="form-group">
+              <label>Broker 地址</label>
+              <input type="text" id="mqtt-broker" value="tcp://broker.emqx.io:1883">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Client ID</label>
+                <input type="text" id="mqtt-clientid" value="mqtt_tester_001">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="mqtt-username" placeholder="可选">
+              </div>
+              <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="mqtt-password" placeholder="可选">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Secret Key</label>
+                <input type="text" id="mqtt-secretkey" placeholder="加密密钥">
+              </div>
+              <div class="form-group">
+                <label>加密方式</label>
+                <select id="mqtt-encrypt">
+                  <option value="hmacsha1">HmacSHA1</option>
+                  <option value="none">不加密</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Keep Alive (秒)</label>
+                <input type="number" id="mqtt-keepalive" value="60">
+              </div>
+              <div class="form-group">
+                <label>超时 (秒)</label>
+                <input type="number" id="mqtt-timeout" value="10">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Clean Start</label>
+                <select id="mqtt-clean-start">
+                  <option value="true">true</option>
+                  <option value="false">false</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>QoS</label>
+                <select id="mqtt-qos" class="qos-select">
+                  <option value="0">0</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                </select>
+              </div>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" id="mqtt-connect" onclick="mqttConnect()">连接</button>
+              <button class="btn btn-danger" id="mqtt-disconnect" onclick="mqttDisconnect()" disabled>断开</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">📋 订阅主题</div>
+            <div class="form-group">
+              <input type="text" id="mqtt-sub-topic" placeholder="输入主题后回车订阅">
+            </div>
+            <div class="topic-tabs" id="mqtt-topics"></div>
+          </div>
+        </div>
+
+        <!-- RocketMQ 配置 -->
+        <div id="rocketmq-config" style="display: none;">
+          <div class="section">
+            <div class="section-title">🚀 RocketMQ 连接</div>
+            <div class="form-group">
+              <label>Nameserver</label>
+              <input type="text" id="rocketmq-nameserver" value="http://localhost:9876">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>AccessKey</label>
+                <input type="text" id="rocketmq-accesskey" placeholder="可选">
+              </div>
+              <div class="form-group">
+                <label>SecretKey</label>
+                <input type="password" id="rocketmq-secretkey" placeholder="可选">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Namespace</label>
+              <input type="text" id="rocketmq-namespace" value="default">
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" id="rocketmq-connect" onclick="rocketmqConnect()">连接</button>
+              <button class="btn btn-danger" id="rocketmq-disconnect" onclick="rocketmqDisconnect()" disabled>断开</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">📋 Topic 列表</div>
+            <button class="btn btn-primary" style="width: 100%;" id="rocketmq-list-btn" onclick="rocketmqListTopics()" disabled>刷新列表</button>
+            <div class="form-group" style="margin-top: 10px;">
+              <input type="text" id="rocketmq-sub-topic" placeholder="输入主题后回车添加">
+            </div>
+            <div class="topic-tabs" id="rocketmq-topics"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧消息面板 -->
+      <div class="right-panel">
+        <div class="message-tabs">
+          <div class="message-tab active" data-filter="all" onclick="filterMessages('all')">全部</div>
+          <div class="message-tab" data-filter="received" onclick="filterMessages('received')">收到的</div>
+          <div class="message-tab" data-filter="sent" onclick="filterMessages('sent')">发送的</div>
+        </div>
+
+        <div class="message-list" id="message-list">
+          <div class="empty-state">暂无消息<br>订阅主题后即可收到消息</div>
+        </div>
+
+        <div class="input-area">
+          <div class="input-row">
+            <select id="mqtt-qos-send" class="qos-select">
+              <option value="0">QoS 0</option>
+              <option value="1">QoS 1</option>
+              <option value="2">QoS 2</option>
+            </select>
+            <select id="mqtt-retain">
+              <option value="false">Retain: false</option>
+              <option value="true">Retain: true</option>
+            </select>
+          </div>
+          <textarea class="message-textarea" id="pub-message" placeholder="输入消息内容...">{"msg": "hello"}</textarea>
+          <button class="btn-send" id="send-btn" onclick="sendMessage()" disabled>发送</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 状态栏 -->
+    <div class="status-bar">
+      <div class="status-item">
+        <div class="status-dot" id="mqtt-status"></div>
+        <span>MQTT: <span id="mqtt-status-text">未连接</span></span>
+      </div>
+      <div class="status-item">
+        <div class="status-dot" id="rocketmq-status"></div>
+        <span>RocketMQ: <span id="rocketmq-status-text">未连接</span></span>
+      </div>
+      <div class="status-item">
+        <span>消息: <span id="message-count">0</span></span>
+      </div>
+      <div class="status-item" id="current-topic-display">
+        <span>当前主题: <span style="color: #4CAF50;">未选择</span></span>
+      </div>
+    </div>
+
+    <!-- 日志面板 -->
+    <div class="log-panel">
+      <div class="log-header">
+        <div class="log-title">运行日志</div>
+        <div>
+          <button class="btn-log" onclick="clearLog()">清空</button>
+          <button class="btn-log" onclick="exportLog()">导出</button>
+        </div>
+      </div>
+      <div class="log-content" id="log-content"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentTab = 'mqtt';
+    let mqttConnected = false;
+    let rocketmqConnected = false;
+    let mqttTopics = [];
+    let rocketmqTopics = [];
+    let selectedTopic = null;
+    let currentFilter = 'all';
+    let allMessages = [];
+    let currentSubscribedTopics = new Set();
+
+    function switchTab(tab) {
+      document.getElementById('tab-mqtt').classList.remove('active');
+      document.getElementById('tab-rocketmq').classList.remove('active');
+      document.getElementById('mqtt-config').style.display = 'none';
+      document.getElementById('rocketmq-config').style.display = 'none';
+
+      if (tab === 'mqtt') {
+        document.getElementById('tab-mqtt').classList.add('active');
+        document.getElementById('mqtt-config').style.display = 'flex';
+        document.getElementById('mqtt-config').style.flexDirection = 'column';
+        document.getElementById('mqtt-config').style.gap = '15px';
+      } else {
+        document.getElementById('tab-rocketmq').classList.add('active');
+        document.getElementById('rocketmq-config').style.display = 'flex';
+        document.getElementById('rocketmq-config').style.flexDirection = 'column';
+        document.getElementById('rocketmq-config').style.gap = '15px';
+      }
+      
+      currentTab = tab;
+      
+      // 自动选择第一个订阅的主题
+      const topics = currentTab === 'mqtt' ? mqttTopics : rocketmqTopics;
+      if (topics.length > 0 && !selectedTopic) {
+        selectedTopic = topics[0];
+        // 确保订阅该主题
+        if (currentTab === 'mqtt' && mqttConnected) {
+          subscribeToTopic(selectedTopic);
+        }
+      }
+      
+      renderTopics();
+      renderMessages();
+      updateCurrentTopicDisplay();
+    }
+
+    async function subscribeToTopic(topic) {
+      if (!currentSubscribedTopics.has(topic)) {
+        try {
+          const result = await window.api.mqtt.subscribe(topic);
+          if (result.success) {
+            currentSubscribedTopics.add(topic);
+            addLog('SUCCESS', '订阅主题: ' + topic);
+          } else {
+            addLog('ERROR', '订阅失败: ' + result.message);
+          }
+        } catch (error) {
+          addLog('ERROR', '订阅异常: ' + error.message);
+        }
+      }
+    }
+
+    function addLog(level, message) {
+      const logContent = document.getElementById('log-content');
+      const div = document.createElement('div');
+      div.className = 'log-item ' + level;
+      const time = new Date().toLocaleTimeString();
+      div.textContent = '[' + time + '] [' + level + '] ' + message;
+      logContent.appendChild(div);
+      logContent.scrollTop = logContent.scrollHeight;
+    }
+
+    function addMessage(type, topic, message) {
+      allMessages.unshift({ type, topic, message, time: new Date().toLocaleTimeString() });
+      document.getElementById('message-count').textContent = allMessages.length;
+      renderMessages();
+    }
+
+    function renderMessages() {
+      const messageList = document.getElementById('message-list');
+      let filtered = allMessages;
+
+      if (currentFilter !== 'all') {
+        filtered = allMessages.filter(m => m.type === (currentFilter === 'received' ? '收到' : '发送'));
+      }
+
+      if (selectedTopic) {
+        filtered = filtered.filter(m => m.topic === selectedTopic);
+      }
+
+      if (filtered.length === 0) {
+        const topics = currentTab === 'mqtt' ? mqttTopics : rocketmqTopics;
+        if (topics.length === 0) {
+          messageList.innerHTML = '<div class="empty-state">暂无消息<br>订阅主题后即可收到消息</div>';
+        } else if (selectedTopic) {
+          messageList.innerHTML = '<div class="empty-state">主题 [' + selectedTopic + '] 暂无消息</div>';
+        } else {
+          messageList.innerHTML = '<div class="empty-state">请选择一个订阅的主题</div>';
+        }
+        return;
+      }
+
+      messageList.innerHTML = '';
+      filtered.forEach(msg => {
+        const div = document.createElement('div');
+        div.className = 'message-item' + (msg.type === '发送' ? ' sent' : '');
+        div.innerHTML = '<div class="message-header"><span>' + msg.type + '</span><span>' + msg.time + '</span></div><div class="message-content">' + msg.message + '</div><div class="message-footer">Topic: ' + msg.topic + '</div>';
+        messageList.appendChild(div);
+      });
+    }
+
+    function filterMessages(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.message-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.filter === filter);
+      });
+      renderMessages();
+    }
+
+    function renderTopics() {
+      const topics = currentTab === 'mqtt' ? mqttTopics : rocketmqTopics;
+      const container = currentTab === 'mqtt' ? document.getElementById('mqtt-topics') : document.getElementById('rocketmq-topics');
+
+      addLog('INFO', 'renderTopics: currentTab=' + currentTab + ', topics=' + JSON.stringify(topics));
+      addLog('INFO', 'renderTopics: container exists=' + (container !== null));
+      addLog('INFO', 'renderTopics: container id=' + (container ? container.id : 'null'));
+
+      if (!container) {
+        addLog('ERROR', '找不到主题容器');
+        return;
+      }
+
+      // 检查容器是否可见
+      const computedStyle = window.getComputedStyle(container);
+      addLog('INFO', 'renderTopics: container display=' + computedStyle.display);
+      addLog('INFO', 'renderTopics: container visibility=' + computedStyle.visibility);
+
+      if (topics.length === 0) {
+        container.innerHTML = '<div style="font-size: 10px; color: #666; padding: 5px;">暂无订阅</div>';
+        addLog('INFO', 'renderTopics: 显示暂无订阅');
+        return;
+      }
+
+      const html = topics.map(t =>
+        '<div class="topic-tab ' + (selectedTopic === t ? 'active' : '') + '" onclick="selectTopic(\'' + t.replace(/'/g, "\\'") + '\')">' +
+          t + '<span class="close-btn" onclick="event.stopPropagation(); removeTopic(\'' + t.replace(/'/g, "\\'") + '\')">×</span>' +
+        '</div>'
+      ).join('');
+
+      addLog('INFO', 'renderTopics: 生成的HTML=' + html);
+
+      container.innerHTML = html;
+      addLog('INFO', 'renderTopics: 更新DOM完成');
+      addLog('INFO', 'renderTopics: 容器内容=' + container.innerHTML);
+    }
+
+    async function selectTopic(topic) {
+      if (selectedTopic === topic) {
+        selectedTopic = null;
+      } else {
+        selectedTopic = topic;
+        // 切换主题时确保订阅
+        if (currentTab === 'mqtt' && mqttConnected) {
+          await subscribeToTopic(topic);
+        }
+      }
+      renderTopics();
+      renderMessages();
+      updateSendButton();
+      updateCurrentTopicDisplay();
+    }
+
+    function removeTopic(topic) {
+      if (currentTab === 'mqtt') {
+        mqttTopics = mqttTopics.filter(t => t !== topic);
+      } else {
+        rocketmqTopics = rocketmqTopics.filter(t => t !== topic);
+      }
+      currentSubscribedTopics.delete(topic);
+      if (selectedTopic === topic) {
+        selectedTopic = null;
+      }
+      renderTopics();
+      renderMessages();
+      updateSendButton();
+      updateCurrentTopicDisplay();
+    }
+
+    function updateSendButton() {
+      const hasTopic = mqttTopics.length > 0 || rocketmqTopics.length > 0;
+      document.getElementById('send-btn').disabled = !hasTopic;
+    }
+
+    function updateCurrentTopicDisplay() {
+      const display = document.getElementById('current-topic-display');
+      if (selectedTopic) {
+        display.innerHTML = '<span>当前主题: <span style="color: #4CAF50;">' + selectedTopic + '</span></span>';
+      } else {
+        display.innerHTML = '<span>当前主题: <span style="color: #666;">未选择</span></span>';
+      }
+    }
+
+    function updateMqttStatus(connected) {
+      mqttConnected = connected;
+      document.getElementById('mqtt-status').className = 'status-dot ' + (connected ? 'connected' : 'disconnected');
+      document.getElementById('mqtt-status-text').textContent = connected ? '已连接' : '未连接';
+      document.getElementById('mqtt-connect').disabled = connected;
+      document.getElementById('mqtt-disconnect').disabled = !connected;
+      updateSendButton();
+      
+      // 连接成功后自动订阅已存在的主题
+      if (connected && mqttTopics.length > 0) {
+        mqttTopics.forEach(topic => {
+          subscribeToTopic(topic);
+        });
+      }
+    }
+
+    function updateRocketmqStatus(connected) {
+      rocketmqConnected = connected;
+      document.getElementById('rocketmq-status').className = 'status-dot ' + (connected ? 'connected' : 'disconnected');
+      document.getElementById('rocketmq-status-text').textContent = connected ? '已连接' : '未连接';
+      document.getElementById('rocketmq-connect').disabled = connected;
+      document.getElementById('rocketmq-disconnect').disabled = !connected;
+      document.getElementById('rocketmq-list-btn').disabled = !connected;
+    }
+
+    async function mqttConnect() {
+      const config = {
+        brokerUrl: document.getElementById('mqtt-broker').value,
+        clientId: document.getElementById('mqtt-clientid').value || 'mqtt_' + Date.now(),
+        username: document.getElementById('mqtt-username').value || undefined,
+        password: document.getElementById('mqtt-password').value || undefined,
+        secretKey: document.getElementById('mqtt-secretkey').value || 'dbj@2026',
+        encrypt: document.getElementById('mqtt-encrypt').value,
+        keepalive: parseInt(document.getElementById('mqtt-keepalive').value) || 60,
+        timeout: parseInt(document.getElementById('mqtt-timeout').value) || 10,
+        clean: document.getElementById('mqtt-clean-start').value === 'true',
+        qos: parseInt(document.getElementById('mqtt-qos').value) || 0
+      };
+
+      addLog('INFO', '连接 MQTT: ' + config.brokerUrl);
+      document.getElementById('mqtt-connect').textContent = '连接中...';
+
+      try {
+        const result = await window.api.mqtt.connect(config);
+        document.getElementById('mqtt-connect').textContent = '连接';
+
+        if (result.success) {
+          addLog('SUCCESS', 'MQTT 连接成功');
+          updateMqttStatus(true);
+        } else {
+          addLog('ERROR', 'MQTT 连接失败: ' + result.message);
+        }
+      } catch (error) {
+        document.getElementById('mqtt-connect').textContent = '连接';
+        addLog('ERROR', '连接异常: ' + error.message);
+      }
+    }
+
+    async function mqttDisconnect() {
+      try {
+        await window.api.mqtt.disconnect();
+        addLog('INFO', 'MQTT 已断开');
+        updateMqttStatus(false);
+        currentSubscribedTopics.clear();
+      } catch (error) {
+        addLog('ERROR', '断开异常: ' + error.message);
+      }
+    }
+
+    // 等待DOM完全加载后再绑定事件
+    document.addEventListener('DOMContentLoaded', function() {
+      // 初始化时先渲染一次主题
+      renderTopics();
+      updateSendButton();
+      updateCurrentTopicDisplay();
+
+      const subTopicInput = document.getElementById('mqtt-sub-topic');
+      if (subTopicInput) {
+        subTopicInput.addEventListener('keypress', async function(e) {
+          if (e.key === 'Enter') {
+            const topic = this.value.trim();
+            if (!topic) return;
+
+            addLog('INFO', '准备添加主题: ' + topic);
+            addLog('INFO', '当前主题列表: ' + JSON.stringify(mqttTopics));
+            addLog('INFO', '当前标签页: ' + currentTab);
+
+            if (!mqttTopics.includes(topic)) {
+              mqttTopics.push(topic);
+              addLog('INFO', '订阅主题: ' + topic);
+              if (mqttConnected) {
+                await subscribeToTopic(topic);
+              }
+              renderTopics();
+              updateSendButton();
+              updateCurrentTopicDisplay();
+              this.value = '';
+              
+              // 自动选择新订阅的主题
+              if (!selectedTopic) {
+                selectedTopic = topic;
+                renderTopics();
+                renderMessages();
+              }
+              
+              addLog('INFO', '添加后主题列表: ' + JSON.stringify(mqttTopics));
+              addLog('INFO', '当前选择的主题: ' + selectedTopic);
+            } else {
+              addLog('WARN', '已订阅: ' + topic);
+              // 即使主题已存在，也要确保UI显示正确
+              renderTopics();
+              updateSendButton();
+              updateCurrentTopicDisplay();
+            }
+          }
+        });
+      } else {
+        addLog('ERROR', '找不到订阅主题输入框');
+      }
+
+      // RocketMQ 主题添加
+      const rocketmqSubTopicInput = document.getElementById('rocketmq-sub-topic');
+      if (rocketmqSubTopicInput) {
+        rocketmqSubTopicInput.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') {
+            const topic = this.value.trim();
+            if (!topic) return;
+
+            addLog('INFO', '准备添加 RocketMQ 主题: ' + topic);
+            addLog('INFO', '当前 RocketMQ 主题列表: ' + JSON.stringify(rocketmqTopics));
+
+            if (!rocketmqTopics.includes(topic)) {
+              rocketmqTopics.push(topic);
+              addLog('INFO', '添加 RocketMQ 主题: ' + topic);
+              renderTopics();
+              updateSendButton();
+              updateCurrentTopicDisplay();
+              this.value = '';
+              
+              // 自动选择新添加的主题
+              if (!selectedTopic) {
+                selectedTopic = topic;
+                renderTopics();
+                renderMessages();
+              }
+              
+              addLog('INFO', '添加后 RocketMQ 主题列表: ' + JSON.stringify(rocketmqTopics));
+              addLog('INFO', '当前选择的主题: ' + selectedTopic);
+            } else {
+              addLog('WARN', 'RocketMQ 主题已存在: ' + topic);
+              // 即使主题已存在，也要确保UI显示正确
+              renderTopics();
+              updateSendButton();
+              updateCurrentTopicDisplay();
+            }
+          }
+        });
+      } else {
+        addLog('ERROR', '找不到 RocketMQ 订阅主题输入框');
+      }
+    });
+
+    async function rocketmqConnect() {
+      const config = {
+        nameserver: document.getElementById('rocketmq-nameserver').value,
+        accessKey: document.getElementById('rocketmq-accesskey').value || undefined,
+        secretKey: document.getElementById('rocketmq-secretkey').value || undefined,
+        namespace: document.getElementById('rocketmq-namespace').value || 'default'
+      };
+
+      addLog('INFO', '连接 RocketMQ: ' + config.nameserver);
+      document.getElementById('rocketmq-connect').textContent = '连接中...';
+
+      try {
+        const result = await window.api.rocketmq.connect(config);
+        document.getElementById('rocketmq-connect').textContent = '连接';
+
+        if (result.success) {
+          addLog('SUCCESS', 'RocketMQ 连接成功');
+          updateRocketmqStatus(true);
+        } else {
+          addLog('ERROR', 'RocketMQ 连接失败: ' + result.message);
+        }
+      } catch (error) {
+        document.getElementById('rocketmq-connect').textContent = '连接';
+        addLog('ERROR', '连接异常: ' + error.message);
+      }
+    }
+
+    async function rocketmqDisconnect() {
+      try {
+        await window.api.rocketmq.disconnect();
+        addLog('INFO', 'RocketMQ 已断开');
+        updateRocketmqStatus(false);
+      } catch (error) {
+        addLog('ERROR', '断开异常: ' + error.message);
+      }
+    }
+
+    async function rocketmqListTopics() {
+      addLog('INFO', '获取 Topic 列表...');
+      try {
+        const result = await window.api.rocketmq.list();
+        if (result.success && result.topics.length > 0) {
+          rocketmqTopics = result.topics;
+          renderTopics();
+          addLog('SUCCESS', '获取到 ' + result.topics.length + ' 个 Topic');
+          
+          // 自动选择第一个主题
+          if (result.topics.length > 0 && !selectedTopic) {
+            selectedTopic = result.topics[0];
+            renderTopics();
+            renderMessages();
+          }
+        } else {
+          addLog('WARN', '获取 Topic 列表失败');
+        }
+      } catch (error) {
+        addLog('ERROR', '获取列表异常: ' + error.message);
+      }
+    }
+
+    async function sendMessage() {
+      const message = document.getElementById('pub-message').value;
+      const qos = parseInt(document.getElementById('mqtt-qos-send').value) || 0;
+      const retain = document.getElementById('mqtt-retain').value === 'true';
+
+      let topic = selectedTopic || (mqttTopics[0]) || (rocketmqTopics[0]);
+
+      if (!topic) {
+        addLog('WARN', '请选择主题');
+        return;
+      }
+      if (!message) {
+        addLog('WARN', '请输入消息内容');
+        return;
+      }
+
+      if (currentTab === 'mqtt') {
+        if (!mqttConnected) {
+          addLog('ERROR', 'MQTT 未连接');
+          return;
+        }
+        addLog('INFO', '发送 MQTT 消息到: ' + topic + ' (QoS: ' + qos + ', Retain: ' + retain + ')');
+        try {
+          const result = await window.api.mqtt.send(topic, message, qos, retain);
+          if (result.success) {
+            addLog('SUCCESS', '发送成功');
+            addMessage('发送', topic, message);
+          } else {
+            addLog('ERROR', '发送失败: ' + result.message);
+          }
+        } catch (error) {
+          addLog('ERROR', '发送异常: ' + error.message);
+        }
+      } else {
+        if (!rocketmqConnected) {
+          addLog('ERROR', 'RocketMQ 未连接');
+          return;
+        }
+        addLog('INFO', '发送 RocketMQ 消息到: ' + topic);
+        try {
+          const result = await window.api.rocketmq.send(topic, message);
+          if (result.success) {
+            addLog('SUCCESS', '发送成功');
+            addMessage('发送', topic, message);
+          } else {
+            addLog('ERROR', '发送失败: ' + result.message);
+          }
+        } catch (error) {
+          addLog('ERROR', '发送异常: ' + error.message);
+        }
+      }
+    }
+
+    function clearLog() {
+      document.getElementById('log-content').innerHTML = '';
+    }
+
+    function exportLog() {
+      const logs = [];
+      document.querySelectorAll('.log-item').forEach(item => {
+        logs.push(item.textContent);
+      });
+      const blob = new Blob([logs.join('\n')], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mqtt-rocketmq-test-' + new Date().toISOString().slice(0, 10) + '.log';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // 处理日志和消息
+    window.api.onLog((log) => {
+      // 过滤掉 puback 等控制消息
+      if (log.includes('puback') || log.includes('cmd:')) {
+        return;
+      }
+      
+      // 处理接收到的消息
+      if (log.includes('收到消息')) {
+        const match = log.match(/收到消息\[(.*?)\]/);
+        if (match) {
+          try {
+            const msgObj = JSON.parse(match[1]);
+            if (msgObj.topic && msgObj.payload) {
+              addMessage('收到', msgObj.topic, msgObj.payload);
+            }
+          } catch (e) {
+            // 解析失败，作为普通日志处理
+          }
+        }
+      }
+      
+      const match = log.match(/\[(\w+)\]/);
+      const level = match ? match[1] : 'INFO';
+      addLog(level, log.replace(/\[\w+\]\s*/, ''));
+    });
+
+    addLog('INFO', '========== 测试工具已启动 ==========');
+    addLog('INFO', '点击左侧菜单切换 MQTT/RocketMQ');
+  </script>
+</body>
+</html>
